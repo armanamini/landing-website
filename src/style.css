@@ -1,0 +1,113 @@
+:root {
+  --ink: #0d0d14;
+  --tint: #1f3bff;
+  --deep: #0c1c96;
+  --gap: clamp(1.25rem, 2.6vw, 2.5rem);
+  --ease: cubic-bezier(0.7, 0, 0.15, 1);
+  font: 400 1.125rem/1.8 'Estedad Variable', system-ui, sans-serif;
+  color: var(--ink);
+  background: #f3f4f7;
+  scroll-behavior: smooth;
+}
+*, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { overflow-x: clip; }
+a { color: inherit; text-decoration: none; }
+ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; }
+h2 { font-weight: 900; line-height: 1.3; text-wrap: balance; }
+p { text-wrap: pretty; }
+:focus-visible { outline: 2px solid var(--tint); outline-offset: 3px; }
+
+/* ── layers behind the page: colour, then 3D ── */
+.ground, .stage { position: fixed; inset: 0; height: 100lvh; overflow: hidden; pointer-events: none; }
+.ground { z-index: -2; background: #f3f4f7; transition: background 0.7s; }
+[data-tone='paper'] .ground { background: #fff; }
+[data-tone='dark'] .ground { background: #000; }
+/* the coloured half that comes down when a product is opened */
+.ground i { position: absolute; inset: 0 0 50%; background: linear-gradient(to left, var(--deep), var(--tint)); transform: translateY(-101%); transition: transform 0.75s var(--ease); }
+.open .ground i { transform: none; }
+.stage { z-index: -1; }
+.stage canvas { display: block; }
+
+/* ── bar ── */
+header { position: fixed; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; gap: 1rem; padding: 1.1rem var(--gap); transition: color 0.4s; pointer-events: none; }
+header a { pointer-events: auto; }
+[data-tone='dark'] header, .open header { color: #fff; }
+.logo { font-size: 1.75rem; font-weight: 900; line-height: 1; }
+h1 { font-size: 1rem; font-weight: 450; line-height: 1.4; }
+.pill { margin-inline-start: auto; }
+.pill, .solid { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.3rem; border-radius: 99px; font-size: 1rem; font-weight: 600; line-height: 1; transition: background 0.3s, color 0.3s, box-shadow 0.3s; }
+.pill { box-shadow: inset 0 0 0 1.5px currentColor; }
+.pill:hover { background: var(--ink); box-shadow: none; color: #fff; }
+[data-tone='dark'] .pill:hover, .open .pill:hover { background: #fff; color: var(--ink); }
+.solid { min-height: 3.25rem; padding: 0 1.75rem; background: var(--ink); color: #fff; }
+.solid:hover { background: var(--deep); }
+
+/* ── stops: each holds still for a moment, then the next slides in ── */
+.stop { height: 135vh; }
+.stop:last-of-type { height: auto; }
+.hold { position: sticky; top: 0; height: 100vh; height: 100svh; padding: 0 var(--gap); opacity: var(--near); }
+
+/* the beads spell this word; the text itself is for screen readers and for browsers without WebGL */
+.work h2 { position: absolute; top: 14%; inset-inline: 0; text-align: center; font-size: 15vw; color: var(--tint); }
+.gl .work h2 { opacity: 0; }
+.unwrap { position: absolute; left: 50%; top: 46%; width: min(26rem, 60vw); height: 44%; translate: -50%; border-radius: 2rem; }
+.unwrap i { position: absolute; top: 34%; right: -4rem; display: grid; place-items: center; width: 3.75rem; height: 3.75rem; border: 2px solid var(--ink); border-radius: 50%; background: #f3f4f7; transition: rotate 0.6s var(--ease), background 0.3s, color 0.3s, border-color 0.3s; }
+.unwrap i::before { content: ''; width: 0.7rem; height: 0.7rem; border: solid currentColor; border-width: 0 2.5px 2.5px 0; translate: 0 -0.15rem; rotate: 45deg; }
+.unwrap:hover i { background: var(--ink); color: #fff; }
+.open .unwrap i { rotate: 180deg; background: #fff; border-color: #fff; color: var(--deep); }
+.more { position: absolute; top: 15vh; inset-inline-start: var(--gap); width: min(23rem, 27vw); color: #fff; opacity: 0; translate: 0 -1rem; transition: opacity 0.25s, translate 0.5s; }
+.open .more:not([inert]) { opacity: 1; translate: 0; transition-delay: 0.4s; }
+.more p { font-size: clamp(1.4rem, 2.1vw, 2rem); font-weight: 750; line-height: 1.5; }
+.more li { font-size: 1.0625rem; }
+.more ul { margin-top: 0.75rem; }
+.work .solid { position: absolute; bottom: 6vh; inset-inline-start: var(--gap); }
+.turn { position: fixed; z-index: 2; bottom: 6vh; left: var(--gap); display: flex; gap: 1.5rem; }
+.turn[hidden] { display: none; }
+.turn button { min-height: 2.75rem; border-bottom: 2.5px solid currentColor; font-weight: 700; transition: color 0.2s, opacity 0.2s; }
+.turn button:hover { color: var(--tint); }
+.turn button:disabled { opacity: 0.3; cursor: default; color: inherit; }
+
+.step .hold, .end .hold { display: flex; flex-direction: column; justify-content: center; }
+.step h2, .end h2 { font-size: clamp(2.75rem, 6.2vw, 7rem); }
+.step p { max-width: 21rem; margin-top: 0.5rem; font-size: 1.375rem; line-height: 1.75; }
+
+.end { color: #fff; }
+.end .hold { height: auto; min-height: 100vh; min-height: 100svh; padding-block: 5.5rem 2rem; }
+.end h2 { margin-bottom: 1.75rem; }
+form { width: min(34rem, 100%); display: grid; gap: 1.75rem; justify-items: start; }
+form > label { width: 100%; color: #c4c4d4; }
+form > label input { display: block; width: 100%; height: 3rem; border: 0; border-bottom: 1px solid #77778a; border-radius: 0; background: none; color: #fff; font-size: 1.375rem; outline: 0; }
+form > label input:focus { border-color: #a58fff; box-shadow: 0 1px 0 #a58fff; }
+fieldset { border: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+fieldset label { position: relative; }
+fieldset input { position: absolute; inset: 0; opacity: 0; }
+fieldset span { display: flex; align-items: center; min-height: 2.75rem; padding: 0 1.3rem; border: 1px solid #77778a; border-radius: 99px; cursor: pointer; transition: background 0.25s, color 0.25s; }
+fieldset :checked + span { background: #fff; border-color: #fff; color: var(--ink); }
+fieldset :focus-visible + span { outline: 2px solid #a58fff; outline-offset: 3px; }
+.end .solid { background: #6a3dff; }
+.end .solid:hover { background: #fff; color: var(--ink); }
+
+/* the same split as `narrow` in scene.ts */
+@media (orientation: portrait) {
+  h1 { position: absolute; top: 4.4rem; font-size: 0.9375rem; }
+  html:not([data-tone='light']) h1, .open h1 { visibility: hidden; }
+  .more { top: 5rem; width: auto; inset-inline-end: var(--gap); }
+  .more ul { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+  .unwrap { top: 38%; width: 74vw; height: 44%; }
+  .unwrap i { top: 0; inset-inline: 0; margin: auto; transition-property: rotate, translate, background, color, border-color; }
+  .work .solid, .turn { bottom: 2rem; }
+  .turn { gap: 1rem; }
+  .step .hold { justify-content: flex-end; padding-bottom: 5rem; }
+  .end .hold { justify-content: flex-end; }
+  .end h2 { margin-bottom: 0.75rem; }
+  form { gap: 0.9rem; }
+}
+@media (orientation: portrait) and (min-height: 740px) {
+  .open .unwrap i { translate: 0 -2.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
+  *, ::before, ::after { transition: none !important; }
+}
