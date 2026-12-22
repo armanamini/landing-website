@@ -41,9 +41,10 @@ header a { pointer-events: auto; }
 [data-tone='dark'] header, .open header { color: #fff; }
 .logo { font-size: 1.75rem; font-weight: 900; line-height: 1; }
 h1 { font-size: 1rem; font-weight: 450; line-height: 1.4; }
-.pill { margin-inline-start: auto; }
-.pill, .solid { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.3rem; border-radius: 99px; font-size: 1rem; font-weight: 600; line-height: 1; transition: background 0.3s, color 0.3s, box-shadow 0.3s; }
+h1 + .pill { margin-inline-start: auto; }
+.pill, .solid { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.3rem; border-radius: 99px; font-size: 1rem; font-weight: 600; line-height: 1; white-space: nowrap; transition: background 0.3s, color 0.3s, box-shadow 0.3s; }
 .pill { box-shadow: inset 0 0 0 1.5px currentColor; }
+@media (max-width: 30rem) { header { gap: 0.5rem; } header .pill { padding: 0 0.9rem; font-size: 0.9375rem; } }
 .pill:hover { background: var(--ink); box-shadow: none; color: #fff; }
 [data-tone='dark'] .pill:hover, .open .pill:hover { background: #fff; color: var(--ink); }
 .solid { min-height: 3.25rem; padding: 0 1.75rem; background: var(--ink); color: #fff; }
@@ -115,6 +116,13 @@ fieldset :focus-visible + span { outline: 2px solid #a58fff; outline-offset: 3px
 }
 @media (orientation: portrait) and (min-height: 740px) {
   .open .unwrap i { translate: 0 -2.75rem; }
+}
+/* a small window that is still wider than tall: the text has to end above the product */
+@media (orientation: landscape) and (max-width: 60rem), (orientation: landscape) and (max-height: 40rem) {
+  .open .work h2 { top: 4.25rem; font-size: 2.5rem; }
+  .more { top: 7.4rem; width: 42vw; }
+  .more p { font-size: 1rem; }
+  .more ul { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }

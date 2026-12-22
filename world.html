@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>شفاف | قدم زدن در سایت</title>
+    <meta name="description" content="شخصیت خودتان را بسازید، در شهربازی سایت قدم بزنید، رانندگی کنید، سوار چرخ‌وفلک و قایق شوید و دموها را از نزدیک ببینید." />
+    <meta name="theme-color" content="#cfdcff" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><circle cx='4' cy='4' r='4' fill='%231f3bff'/></svg>" />
+    <script type="module" src="/src/world.ts"></script>
+  </head>
+  <body class="dressing">
+    <div class="view" aria-hidden="true"></div>
+
+    <header>
+      <a class="pill" href="./">برگشت به سایت</a>
+      <button class="pill" type="button" id="change">شخصیت</button>
+      <button class="pill" type="button" id="night">حالت شب</button>
+      <button class="pill" type="button" id="weather">هوای بارانی</button>
+      <details>
+        <summary class="pill"><span id="count"></span></summary>
+        <ul id="places"></ul>
+      </details>
+    </header>
+
+    <form id="look" aria-label="ساختن شخصیت">
+      <h1>شخصیتت را بساز</h1>
+      <label class="name">اسم<input name="name" maxlength="14" autocomplete="nickname" /></label>
+      <div id="choices"></div>
+      <label class="check"><input type="checkbox" name="glasses" />عینک</label>
+      <div class="row">
+        <button class="solid" type="submit">ورود به سایت</button>
+        <button class="pill" type="button" id="random">تصادفی</button>
+      </div>
+    </form>
+
+    <div id="hud">
+      <p id="hint"></p>
+      <section id="card" hidden aria-live="polite">
+        <h2></h2>
+        <p></p>
+        <button class="solid" type="button" id="see"></button>
+      </section>
+      <button class="solid" type="button" id="ride" hidden></button>
+    </div>
+    <div id="stick" aria-hidden="true"><i></i></div>
+
+    <dialog aria-labelledby="demo-title">
+      <div class="screen"></div>
+      <div class="about">
+        <h2 id="demo-title"></h2>
+        <p></p>
+        <ul></ul>
+        <div class="row">
+          <a class="solid"></a>
+          <form method="dialog"><button class="pill">بستن</button></form>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>

@@ -82,6 +82,9 @@ for (const link of $$('[data-kind]')) {
     pick()
   })
 }
+// someone who comes from a demo in the 3D world has already chosen
+const asked = new URLSearchParams(location.search).get('kind')
+if (asked) (form.elements.namedItem('kind') as RadioNodeList).value = asked
 const status = form.querySelector('output')!
 form.addEventListener('submit', (e) => {
   e.preventDefault()

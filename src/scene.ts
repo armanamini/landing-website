@@ -2,8 +2,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { build, climb, draw, LAUNCH, launch, orbit, talk } from './acts.ts'
 import { loose, LOOSE, pencil, products, rocket, shadow } from './models.ts'
-import type { Kind } from './screens.ts'
-import { fill } from './swarm.ts'
+import { spell, type Kind } from './screens.ts'
 
 const STEP = 1 / 60
 
@@ -26,33 +25,6 @@ const DAY: Lamp[] = [
   ['#ffffff', 2, 4, 14, 14, 3, 6],
   ['#ffd2c2', 2, 4, 12, -14, -2, 6],
 ]
-
-/** Draws a word once, one unit wide, and fills it with beads. */
-function spell(word: string, count: number, layers: number) {
-  const size = 1200
-  const canvas = document.createElement('canvas')
-  const c = canvas.getContext('2d', { willReadFrequently: true })!
-  const font = (px: number) => `900 ${px}px 'Estedad Variable'`
-  c.font = font(400)
-  c.direction = 'rtl'
-  let m = c.measureText(word)
-  const px = (400 * size) / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight)
-  c.font = font(px)
-  m = c.measureText(word)
-  canvas.width = size
-  canvas.height = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent)
-  c.font = font(px) // resizing the canvas resets it
-  c.direction = 'rtl'
-  c.fillText(word, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent)
-  const { data, width, height } = c.getImageData(0, 0, canvas.width, canvas.height)
-  const h = height / width
-  const inside = (x: number, y: number) => {
-    const i = Math.floor((x + 0.5) * width)
-    const j = Math.floor((h / 2 - y) * width)
-    return i >= 0 && j >= 0 && i < width && j < height && data[(j * width + i) * 4 + 3] > 127
-  }
-  return { h, ...fill(inside, count, 0.5, h / 2, layers) }
-}
 
 /** `at()` is the page position in stops. Throws when WebGL is unavailable. */
 export function mountScene(host: HTMLElement, still: boolean, at: () => number) {
@@ -80,12 +52,12 @@ export function mountScene(host: HTMLElement, still: boolean, at: () => number) 
   }
   scene.environment = light('#8f9cc4', DAY)
 
-  let ratio = Math.min(devicePixelRatio, 2)
+  let budget = 2.4e6 // pixels, so that a big screen costs no more than a small one
   const view = { w: 1, h: 1, narrow: false }
   function resize() {
     const { clientWidth: w, clientHeight: h } = host
     if (!w || !h) return
-    renderer.setPixelRatio(ratio)
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(budget / (w * h))))
     renderer.setSize(w, h)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
@@ -128,7 +100,7 @@ export function mountScene(host: HTMLElement, still: boolean, at: () => number) 
   const props = new THREE.Group().add(pen, ship.body) // moves with the beads of a play
   scene.add(props)
   const skin = new THREE.MeshPhysicalMaterial({ roughness: 0.14, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05 })
-  const mesh = new THREE.InstancedMesh(new RoundedBoxGeometry(1.8, 1.8, 1.8, 2, 0.34), skin, count)
+  const mesh = new THREE.InstancedMesh(new RoundedBoxGeometry(1.8, 1.8, 1.8, 1, 0.3), skin, count)
   mesh.frustumCulled = false
   scene.add(mesh)
   const order = Array.from({ length: count }, (_, i) => i).sort(() => Math.random() - 0.5)
@@ -386,12 +358,14 @@ export function mountScene(host: HTMLElement, still: boolean, at: () => number) 
   let owed = 0
   let slow = 0
   renderer.setAnimationLoop((now) => {
+    // 60 pictures a second are plenty, also on screens that ask for 120
+    if (now - last < 10) return
     const dt = (now - last) / 1000
     last = now
     // a device that keeps missing frames gets fewer pixels; longer gaps are a throttled tab
     slow = dt > 0.028 && dt < 0.12 ? slow + 1 : Math.max(0, slow - 1)
-    if (slow > 40 && ratio > 1) {
-      ratio = Math.max(1, ratio * 0.75)
+    if (slow > 40 && budget > 7e5) {
+      budget *= 0.6
       slow = 0
       resize()
     }
