@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { build, climb, draw, LAUNCH, launch, orbit, talk } from './acts.ts'
 import { loose, LOOSE, pencil, products, rocket, shadow } from './models.ts'
 import type { Kind } from './screens.ts'
@@ -127,7 +128,7 @@ export function mountScene(host: HTMLElement, still: boolean, at: () => number) 
   const props = new THREE.Group().add(pen, ship.body) // moves with the beads of a play
   scene.add(props)
   const skin = new THREE.MeshPhysicalMaterial({ roughness: 0.14, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05 })
-  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 18, 12), skin, count)
+  const mesh = new THREE.InstancedMesh(new RoundedBoxGeometry(1.8, 1.8, 1.8, 2, 0.34), skin, count)
   mesh.frustumCulled = false
   scene.add(mesh)
   const order = Array.from({ length: count }, (_, i) => i).sort(() => Math.random() - 0.5)
@@ -378,6 +379,9 @@ export function mountScene(host: HTMLElement, still: boolean, at: () => number) 
   // ── loop ───────────────────────────────────────────────────
 
   const matrix = new THREE.Matrix4()
+  const turn = new THREE.Quaternion()
+  const angles = new THREE.Euler()
+  const scale = new THREE.Vector3()
   let last = 0
   let owed = 0
   let slow = 0
@@ -397,7 +401,11 @@ export function mountScene(host: HTMLElement, still: boolean, at: () => number) 
       owed -= STEP
     }
     beads.forEach((b, i) => {
-      matrix.makeScale(b.size, b.size, b.size).setPosition(b.p)
+      // whatever flies tumbles; whatever has arrived lies square, and now and then a row of quarter turns runs through
+      const wave = (((clock * 0.22 - b.p.x * 0.07 + b.p.y * 0.03) % 1) + 1) % 1
+      angles.set(b.v.y * -0.14, b.v.x * 0.14 + THREE.MathUtils.smoothstep(wave, 0, 0.16) * (Math.PI / 2), 0)
+      if (wanted && stop < solids.length) angles.set(b.angle * 3 + clock * 0.5, b.angle * 5 + clock * 0.4, 0)
+      matrix.compose(b.p, turn.setFromEuler(angles), scale.setScalar(b.size))
       mesh.setMatrixAt(i, matrix)
       mesh.setColorAt(i, b.color)
     })

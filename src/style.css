@@ -1,3 +1,6 @@
+/* registered, so that the colour of one section flows into the next */
+@property --tint { syntax: '<color>'; inherits: true; initial-value: #1f3bff; }
+@property --deep { syntax: '<color>'; inherits: true; initial-value: #0c1c96; }
 :root {
   --ink: #0d0d14;
   --tint: #1f3bff;
@@ -8,6 +11,7 @@
   color: var(--ink);
   background: #f3f4f7;
   scroll-behavior: smooth;
+  transition: --tint 0.6s, --deep 0.6s;
 }
 *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
 body { overflow-x: clip; }
@@ -25,7 +29,8 @@ p { text-wrap: pretty; }
 [data-tone='paper'] .ground { background: #fff; }
 [data-tone='dark'] .ground { background: #000; }
 /* the coloured half that comes down when a product is opened */
-.ground i { position: absolute; inset: 0 0 50%; background: linear-gradient(to left, var(--deep), var(--tint)); transform: translateY(-101%); transition: transform 0.75s var(--ease); }
+.ground i { position: absolute; inset: 0 0 50%; background: linear-gradient(to left, var(--deep), var(--tint)); transform: translateY(-131%); transition: transform 0.75s var(--ease); }
+.ground i::after { content: ''; position: absolute; inset: calc(100% - 1px) 0 auto; height: 28%; background: inherit; mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'><path d='M0 0h1440v40c-40 0-44 60-64 60s-18-54-58-54-36 130-62 130-20-120-66-120-50 40-74 40-22-46-70-46-40 90-62 90-24-84-60-84-52 24-84 24-34-30-66-30-34 140-60 140-22-130-64-130-44 50-70 50-26-46-62-46-38 100-62 100-24-94-62-94-46 30-76 30-30-34-64-34-36 110-60 110-26-102-58-102-24 22-48 22z'/></svg>") 0 0 / 100% 100%; }
 .open .ground i { transform: none; }
 .stage { z-index: -1; }
 .stage canvas { display: block; }
@@ -57,9 +62,10 @@ h1 { font-size: 1rem; font-weight: 450; line-height: 1.4; }
 .unwrap i::before { content: ''; width: 0.7rem; height: 0.7rem; border: solid currentColor; border-width: 0 2.5px 2.5px 0; translate: 0 -0.15rem; rotate: 45deg; }
 .unwrap:hover i { background: var(--ink); color: #fff; }
 .open .unwrap i { rotate: 180deg; background: #fff; border-color: #fff; color: var(--deep); }
-.more { position: absolute; top: 15vh; inset-inline-start: var(--gap); width: min(23rem, 27vw); color: #fff; opacity: 0; translate: 0 -1rem; transition: opacity 0.25s, translate 0.5s; }
+.open .work h2 { top: 13vh; inset-inline: var(--gap); text-align: start; font-size: clamp(2.5rem, 5.4vw, 6rem); line-height: 1.2; color: #fff; opacity: 1; transition: opacity 0.4s 0.3s; }
+.more { position: absolute; top: calc(13vh + clamp(2.5rem, 5.4vw, 6rem) * 1.2 + 0.75rem); inset-inline-start: var(--gap); width: min(23rem, 27vw); color: #fff; opacity: 0; translate: 0 -1rem; transition: opacity 0.25s, translate 0.5s; }
 .open .more:not([inert]) { opacity: 1; translate: 0; transition-delay: 0.4s; }
-.more p { font-size: clamp(1.4rem, 2.1vw, 2rem); font-weight: 750; line-height: 1.5; }
+.more p { font-size: clamp(1.25rem, 1.6vw, 1.6rem); font-weight: 600; line-height: 1.5; }
 .more li { font-size: 1.0625rem; }
 .more ul { margin-top: 0.75rem; }
 .work .solid { position: absolute; bottom: 6vh; inset-inline-start: var(--gap); }
@@ -93,8 +99,11 @@ fieldset :focus-visible + span { outline: 2px solid #a58fff; outline-offset: 3px
 @media (orientation: portrait) {
   h1 { position: absolute; top: 4.4rem; font-size: 0.9375rem; }
   html:not([data-tone='light']) h1, .open h1 { visibility: hidden; }
-  .more { top: 5rem; width: auto; inset-inline-end: var(--gap); }
-  .more ul { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+  .ground i::after { mask-size: 260% 100%; }
+  .open .work h2 { top: 4.25rem; font-size: 2.5rem; }
+  .more { top: 7.4rem; width: auto; inset-inline-end: var(--gap); }
+  .more ul { display: flex; flex-wrap: wrap; gap: 0 0.8rem; margin-top: 0.25rem; }
+  .more li { font-size: 0.8125rem; }
   .unwrap { top: 38%; width: 74vw; height: 44%; }
   .unwrap i { top: 0; inset-inline: 0; margin: auto; transition-property: rotate, translate, background, color, border-color; }
   .work .solid, .turn { bottom: 2rem; }

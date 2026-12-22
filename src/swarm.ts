@@ -4,7 +4,7 @@ export type Point = [x: number, y: number, z: number]
 
 /**
  * Exactly `n` evenly packed points inside a flat shape that fits in [-w, w] by [-h, h].
- * `gap` is the distance between neighbours, so beads of half that size touch.
+ * `gap` is the distance between neighbours, so cubes of that size touch.
  */
 export function fill(inside: (x: number, y: number) => boolean, n: number, w: number, h: number, layers = 1) {
   const cells = 200
@@ -16,19 +16,19 @@ export function fill(inside: (x: number, y: number) => boolean, n: number, w: nu
   }
   if (!hits) throw new Error('empty shape')
   const area = (hits / cells / cells) * 4 * w * h
-  let gap = Math.sqrt((layers * area) / n / 0.866)
+  let gap = Math.sqrt((layers * area) / n)
   let points: Point[] = []
   // thin shapes hold fewer beads than their area suggests: tighten until there is room for all
   for (;;) {
     points = []
     for (let layer = 0; layer < layers; layer++) {
-      const rows = Math.ceil(h / (gap * 0.866))
+      const rows = Math.ceil(h / gap)
       const columns = Math.ceil(w / gap)
       for (let r = -rows; r <= rows; r++) {
         for (let c = -columns; c <= columns; c++) {
-          const x = (c + (r & 1) / 2 + layer / 2) * gap
-          const y = (r + layer / 3) * gap * 0.866
-          if (inside(x, y)) points.push([x, y, (layer - (layers - 1) / 2) * gap * 0.82])
+          const x = c * gap
+          const y = r * gap
+          if (inside(x, y)) points.push([x, y, (layer - (layers - 1) / 2) * gap])
         }
       }
     }
