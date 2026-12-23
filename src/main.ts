@@ -1,10 +1,6 @@
-import '@fontsource-variable/estedad'
 import './style.css'
-import { mountScene } from './scene.ts'
+import type { mountScene } from './scene.ts'
 import { where } from './swarm.ts'
-
-// TODO: آی‌دی تلگرام استودیو، بدون @
-const TELEGRAM_ID = ''
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)!
@@ -16,20 +12,15 @@ const stops = $$('.stop')
 
 let page = 0
 let scene: ReturnType<typeof mountScene> | null = null
-// the words are cut out of the page font, so it has to be there first
-document.fonts.load("900 40px 'Estedad Variable'", 'وب‌سایت۱۲۳').then(() => {
-  try {
-    scene = mountScene($('.stage'), still, () => page)
-    scene.open(root.classList.contains('open'))
-    pick()
-  } catch (error) {
-    // no WebGL: the headings show themselves as plain text
-    root.classList.remove('gl')
-    console.warn(error)
-  }
+// Keep navigation and the form usable while the renderer downloads.
+Promise.all([import('./scene.ts'), document.fonts.load("900 40px 'Peyda'").catch(() => [])]).then(([module]) => {
+  scene = module.mountScene($('.stage'), still, () => page)
+  scene.open(root.classList.contains('open'))
+  pick()
+}).catch((error) => {
+  root.classList.remove('gl')
+  console.warn(error)
 })
-
-// ── opening a product ────────────────────────────────────────
 
 function open(on: boolean) {
   root.classList.toggle('open', on)
@@ -46,13 +37,25 @@ addEventListener('keydown', (e) => e.key === 'Escape' && open(false))
 // ── scroll ───────────────────────────────────────────────────
 
 const turn = $('.turn')
+const serviceLinks = $$<HTMLAnchorElement>('.header-nav a')
 let current = -1
+let tops: number[] = []
+let viewport = 0
+function measure() {
+  tops = stops.map((s) => s.offsetTop)
+  viewport = innerHeight
+  onScroll()
+}
 function onScroll() {
-  page = where(scrollY, stops.map((s) => s.offsetTop), innerHeight)
+  const next = where(scrollY, tops, viewport)
+  if (next === page && current >= 0) return
+  page = next
+  scene?.invalidate()
   const now = Math.round(page)
   stops.forEach((s, i) => s.style.setProperty('--near', String(Math.max(0, 1 - Math.abs(i - page) * 2.2))))
   if (now === current) return
   current = now
+  serviceLinks.forEach((link) => link.setAttribute('aria-current', String(link.hash === `#${stops[now].id}`)))
   root.dataset.tone = stops[now].dataset.tone
   for (const name of ['--tint', '--deep']) root.style.setProperty(name, stops[now].style.getPropertyValue(name))
   turn.hidden = !stops[now].matches('.work')
@@ -61,8 +64,10 @@ function onScroll() {
   open(stops[now].matches('.work')) // every product greets the visitor open, even after another was closed
 }
 addEventListener('scroll', onScroll, { passive: true })
-addEventListener('resize', onScroll)
-onScroll()
+addEventListener('resize', measure)
+const layout = new ResizeObserver(measure)
+stops.forEach((s) => layout.observe(s))
+measure()
 for (const button of $$('[data-go]')) {
   button.addEventListener('click', () => scrollTo({ top: stops[Math.round(page) + Number(button.dataset.go)].offsetTop }))
 }
@@ -72,7 +77,8 @@ for (const button of $$('[data-go]')) {
 const form = $<HTMLFormElement>('form')
 /** The 3D beside the form builds whatever is chosen in it. */
 function pick() {
-  scene?.pick($$<HTMLInputElement>('[name="kind"]').findIndex((radio) => radio.checked))
+  const selected = $$<HTMLInputElement>('[name="kind"]').findIndex((radio) => radio.checked)
+  scene?.pick(selected === 4 ? 0 : selected)
 }
 form.addEventListener('change', pick)
 for (const link of $$('[data-kind]')) {
@@ -85,12 +91,28 @@ for (const link of $$('[data-kind]')) {
 const status = form.querySelector('output')!
 form.addEventListener('submit', (e) => {
   e.preventDefault()
-  if (!TELEGRAM_ID) {
-    status.textContent = 'آی‌دی تلگرام هنوز تنظیم نشده است. آن را در src/main.ts وارد کنید.'
-    return
-  }
-  scene?.burst(12)
   const data = new FormData(form)
-  const text = `سلام، من ${data.get('name')} هستم. برای ${data.get('about')} ${data.get('kind')} لازم دارم.`
-  window.open(`https://t.me/${TELEGRAM_ID}?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
+  const request = {
+    id: crypto.randomUUID(),
+    kind: String(data.get('kind')),
+    name: String(data.get('name')).trim(),
+    phone: String(data.get('phone')).trim(),
+    about: String(data.get('about')).trim(),
+    createdAt: new Date().toISOString(),
+    status: 'new',
+  }
+
+  // Local preview storage until the management panel and its server API exist.
+  try {
+    const requests = JSON.parse(localStorage.getItem('shafaf.requests') ?? '[]')
+    localStorage.setItem('shafaf.requests', JSON.stringify([...requests, request]))
+    status.textContent = 'درخواست شما ثبت شد. کارشناسان ما در اولین فرصت با شما تماس خواهند گرفت.'
+    status.dataset.state = 'success'
+    form.reset()
+    pick()
+    scene?.burst(12)
+  } catch {
+    status.textContent = 'ثبت درخواست انجام نشد. لطفاً دوباره تلاش کنید.'
+    status.dataset.state = 'error'
+  }
 })

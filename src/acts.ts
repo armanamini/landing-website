@@ -281,11 +281,13 @@ const SHAPES: Shape[] = [
   },
 ]
 export function build(n: number): Act & { pick(i: number): void } {
-  const all = SHAPES.map((s) => {
+  function prepare(s: Shape) {
     const { points, gap } = fill(s.inside, n, 0.5, 0.46, 2)
     return { gap, beads: points.map(([x, y, z]) => ({ x, y, z: Math.sign(z) * 0.05, tint: s.tint(x, y) })) }
-  })
+  }
+  const all: ReturnType<typeof prepare>[] = []
   let now = 0
+  const current = () => all[now] ??= prepare(SHAPES[now])
   let from = -9
   let fresh = false
   return {
@@ -300,7 +302,7 @@ export function build(n: number): Act & { pick(i: number): void } {
         from = fresh ? t : -9
         fresh = false
       }
-      const { gap, beads } = all[now]
+      const { gap, beads } = current()
       let { x, y, z, tint } = beads[slot]
       if (now === 3) {
         // the bars never stop measuring
@@ -319,6 +321,6 @@ export function build(n: number): Act & { pick(i: number): void } {
       out.y = y + sin(t * 1.1) * 0.012
       return gap * 0.54
     },
-    tint: (slot) => all[now].beads[slot].tint,
+    tint: (slot) => current().beads[slot].tint,
   }
 }
