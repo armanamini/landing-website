@@ -172,6 +172,12 @@ export const products: Record<Kind, () => Product> = {
   },
 }
 
+/** The cursor used in the interactive world demo. */
+export function loose([, color]: ['cursor', string, number, number, number, number]) {
+  const shape = rounded([[-0.65, 0.7], [-0.3, -0.85], [0, 0], [0.82, 0.25]], 0.3)
+  return new THREE.Mesh(slab(shape, 0.2, 0.035), gloss(color))
+}
+
 /** Tiny facets need only a tint and a rim, without a second scene render for refraction. */
 export function beadGlass() {
   return new THREE.ShaderMaterial({

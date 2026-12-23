@@ -98,6 +98,7 @@ h1 { max-width: 10rem; color: var(--muted); font-size: 0.72rem; line-height: 1.5
 .header-nav { display: flex; align-items: center; gap: clamp(0.8rem, 2.4vw, 2.5rem); }
 .nav-question { color: #242424; font-size: 1.02rem; white-space: nowrap; padding-inline-end: 0.9rem; border-inline-end: 1px solid #4949494d; }
 .header-nav a { font-size: 1.05rem; color: #303030; white-space: nowrap; transition: color 0.25s; }
+.header-nav .world-link { font-size: 0.78rem; color: var(--accent); }
 .header-nav a:hover, .header-nav a[aria-current='true'] { color: var(--accent); }
 .pill, .solid {
   display: inline-flex;

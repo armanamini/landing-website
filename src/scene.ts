@@ -3,8 +3,7 @@ import { mountBackdrop } from './backdrop.ts'
 import { build, climb, draw, LAUNCH, launch, orbit, talk } from './acts.ts'
 import { createCrystals, heroCrystals } from './crystals.ts'
 import { pencil, products, rocket, shadow, beadGlass, type Product } from './models.ts'
-import type { Kind } from './screens.ts'
-import { fill } from './swarm.ts'
+import { spell, type Kind } from './screens.ts'
 
 const STEP = 1 / 60
 
@@ -26,33 +25,6 @@ const DAY: Lamp[] = [
   ['#ffffff', 4.5, 1.4, 12, 14, 3, 6],
   ['#ffc588', 5.2, 1.7, 10, -14, -2, 6],
 ]
-
-/** Draws a word once, one unit wide, and fills it with beads. */
-function spell(word: string, count: number, layers: number) {
-  const size = 1200
-  const canvas = document.createElement('canvas')
-  const c = canvas.getContext('2d', { willReadFrequently: true })!
-  const font = (px: number) => `900 ${px}px 'Peyda'`
-  c.font = font(400)
-  c.direction = 'rtl'
-  let m = c.measureText(word)
-  const px = (400 * size) / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight)
-  c.font = font(px)
-  m = c.measureText(word)
-  canvas.width = size
-  canvas.height = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent)
-  c.font = font(px) // resizing the canvas resets it
-  c.direction = 'rtl'
-  c.fillText(word, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent)
-  const { data, width, height } = c.getImageData(0, 0, canvas.width, canvas.height)
-  const h = height / width
-  const inside = (x: number, y: number) => {
-    const i = Math.floor((x + 0.5) * width)
-    const j = Math.floor((h / 2 - y) * width)
-    return i >= 0 && j >= 0 && i < width && j < height && data[(j * width + i) * 4 + 3] > 127
-  }
-  return { h, ...fill(inside, count, 0.5, h / 2, layers) }
-}
 
 /** `at()` is the page position in stops. Throws when WebGL is unavailable. */
 export function mountScene(host: HTMLElement, still: boolean, at: () => number) {
@@ -390,7 +362,7 @@ export function mountScene(host: HTMLElement, still: boolean, at: () => number) 
     const play = playFor(act)
     const flat = stop >= solids.length
     const belt = !flat && wanted
-    const form = !belt && word ? (forms[stop] ??= spell(word, count, 1)) : null
+    const form = !belt && word ? (forms[stop] ??= spell(word, count, 1, 'Peyda')) : null
     const h = play?.h ?? form?.h ?? 1
     const top = view.narrow && flat ? heads[stop].offsetTop : 0
     const px = view.h / screenHeight

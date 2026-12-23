@@ -37,7 +37,7 @@ addEventListener('keydown', (e) => e.key === 'Escape' && open(false))
 // ── scroll ───────────────────────────────────────────────────
 
 const turn = $('.turn')
-const serviceLinks = $$<HTMLAnchorElement>('.header-nav a')
+const serviceLinks = $$<HTMLAnchorElement>('.header-nav a[href^="#"]')
 let current = -1
 let tops: number[] = []
 let viewport = 0
@@ -87,6 +87,11 @@ for (const link of $$('[data-kind]')) {
     kinds.value = link.dataset.kind!
     pick()
   })
+}
+// someone who comes from a demo in the 3D world has already chosen
+const asked = new URLSearchParams(location.search).get('kind')
+if (asked && $$<HTMLInputElement>('[name="kind"]').some((radio) => radio.value === asked)) {
+  (form.elements.namedItem('kind') as RadioNodeList).value = asked
 }
 const status = form.querySelector('output')!
 form.addEventListener('submit', (e) => {

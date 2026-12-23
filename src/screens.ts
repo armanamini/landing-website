@@ -1,3 +1,5 @@
+import { fill } from './swarm.ts'
+
 /** Small demo interfaces, drawn once and used on the 3D objects and in the hero preview. */
 export type Kind = 'app' | 'site' | 'shop' | 'panel'
 const FONT = "'Peyda'"
@@ -146,4 +148,31 @@ export const parts: Record<Kind, [x: number, y: number, w: number, h: number, r:
   site: [[430, 225, 960, 460, 44], [70, 720, 196, 210, 28], [290, 720, 196, 210, 28], [510, 720, 196, 210, 28], [70, 46, 190, 70, 35]],
   shop: [[800, 200, 335, 720, 44], [435, 200, 335, 720, 44], [70, 200, 335, 720, 44], [70, 60, 170, 76, 38]],
   panel: [[70, 310, 1055, 630, 36], [800, 60, 325, 210, 32], [435, 60, 325, 210, 32], [70, 60, 325, 210, 32], [1185, 170, 230, 74, 22]],
+}
+
+/** Draws a word once, one unit wide, and fills it with beads. */
+export function spell(word: string, count: number, layers: number, family = 'Estedad Variable') {
+  const size = 1200
+  const canvas = document.createElement('canvas')
+  const c = canvas.getContext('2d', { willReadFrequently: true })!
+  const font = (px: number) => `900 ${px}px '${family}'`
+  c.font = font(400)
+  c.direction = 'rtl'
+  let m = c.measureText(word)
+  const px = (400 * size) / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight)
+  c.font = font(px)
+  m = c.measureText(word)
+  canvas.width = size
+  canvas.height = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent)
+  c.font = font(px) // resizing the canvas resets it
+  c.direction = 'rtl'
+  c.fillText(word, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent)
+  const { data, width, height } = c.getImageData(0, 0, canvas.width, canvas.height)
+  const h = height / width
+  const inside = (x: number, y: number) => {
+    const i = Math.floor((x + 0.5) * width)
+    const j = Math.floor((h / 2 - y) * width)
+    return i >= 0 && j >= 0 && i < width && j < height && data[(j * width + i) * 4 + 3] > 127
+  }
+  return { h, ...fill(inside, count, 0.5, h / 2, layers) }
 }
