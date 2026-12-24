@@ -4,15 +4,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && tsc -p server && vite build",
     "preview": "vite preview",
-    "test": "node --test src/*.test.ts"
+    "test": "node --test src/*.test.ts server/*.test.ts",
+    "start": "node server/index.ts",
+    "demo": "node server/demo.ts && DB_PATH=data/demo.db ADMIN_PASSWORD=123 vite"
   },
   "dependencies": {
     "@fontsource-variable/estedad": "^5.3.1",
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"

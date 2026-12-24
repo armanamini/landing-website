@@ -24,31 +24,26 @@ for (const choice of choices) choice.addEventListener('click', () => {
 const asked = new URLSearchParams(location.search).get('kind')
 if (asked && Array.from(form.querySelectorAll<HTMLInputElement>('[name=kind]')).some(r => r.value === asked)) kinds.value = asked
 const status = form.querySelector('output')!
-form.addEventListener('submit', (e) => {
+const send = form.querySelector<HTMLButtonElement>('[type=submit]')!
+form.addEventListener('submit', async (e) => {
   e.preventDefault()
-  const data = new FormData(form)
-  const request = {
-    id: crypto.randomUUID(),
-    kind: String(data.get('kind')),
-    name: String(data.get('name')).trim(),
-    phone: String(data.get('phone')).trim(),
-    about: String(data.get('about')).trim(),
-    createdAt: new Date().toISOString(),
-    status: 'new',
-  }
-
-  // Local preview storage until the management panel and its server API exist.
+  send.disabled = true
   try {
-    const requests = JSON.parse(localStorage.getItem('shafaf.requests') ?? '[]')
-    localStorage.setItem('shafaf.requests', JSON.stringify([...requests, request]))
+    const answer = await fetch('/api/requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(new FormData(form))),
+    })
+    if (!answer.ok) throw new Error((await answer.json().catch(() => null))?.error ?? '')
     status.textContent = 'درخواست شما ثبت شد. کارشناسان ما در اولین فرصت با شما تماس خواهند گرفت.'
     status.dataset.state = 'success'
     form.reset()
     kinds.value = choices.find(c => c.getAttribute("aria-pressed") === "true")!.dataset.kind!
-
-  } catch {
-    status.textContent = 'ثبت درخواست انجام نشد. لطفاً دوباره تلاش کنید.'
+  } catch (e) {
+    // the server says what to fix; without its answer the connection is what failed
+    const said = e instanceof TypeError ? '' : (e as Error).message
+    status.textContent = said || 'ثبت درخواست انجام نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.'
     status.dataset.state = 'error'
   }
+  send.disabled = false
 })
-
