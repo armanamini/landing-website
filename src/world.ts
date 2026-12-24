@@ -23,14 +23,14 @@ const NEAR = 11.5
 // ── what there is to see comes from the page itself, so both always say the same ──
 
 const source = new DOMParser().parseFromString(page, 'text/html')
-const brand = source.querySelector('.logo')!.textContent!
+const brand = source.querySelector('.brand')!.textContent!
 const COLOURS = ['#6a3dff', '#dd4309', '#00875f', '#1f3bff'] // for the sections that bring none of their own
 const KINDS: Kind[] = ['site', 'app', 'shop', 'panel'] // the demos, in the order of the page
-const stops = [...source.querySelectorAll<HTMLElement>('.stop')].map((s, i) => ({
-  title: s.querySelector('h2')!.textContent!,
+const stops = [...source.querySelectorAll<HTMLElement>('.details article:not([data-panel=redesign]), .process article, #start')].map((s, i) => ({
+  title: s.querySelector('h2, h3')!.textContent!,
   text: s.querySelector('p')?.textContent ?? 'بگو چه لازم داری تا شروع کنیم.',
-  items: [...s.querySelectorAll('.more li')].map((li) => li.textContent!),
-  order: s.querySelector<HTMLElement>('a[data-kind]'),
+  items: [...s.querySelectorAll('li')].map((li) => li.textContent!),
+  order: s.dataset.panel ? source.querySelector<HTMLElement>(`.choices [data-id="${s.dataset.panel}"]`) : null,
   tint: s.style.getPropertyValue('--tint') || COLOURS[i % COLOURS.length],
   isForm: s.id === 'start',
 }))
@@ -831,7 +831,7 @@ function start() {
     dialog.querySelector('p')!.textContent = here.text
     dialog.querySelector('ul')!.replaceChildren(...here.items.map((s) => Object.assign(document.createElement('li'), { textContent: s })))
     const link = dialog.querySelector('a')!
-    link.textContent = here.order.textContent
+    link.textContent = 'مشاوره رایگان و ثبت سفارش'
     link.href = `./?kind=${encodeURIComponent(here.order.dataset.kind!)}#start`
     keys.clear()
     dialog.showModal()
