@@ -77,9 +77,9 @@ async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
   return data as Record<string, unknown>
 }
 
-function text(value: unknown, max: number, what: string) {
+function text(value: unknown, max: number, what: string, optional = false) {
   const s = typeof value === 'string' ? value.trim() : ''
-  if (!s) throw new Refusal(400, `${what} را وارد کنید.`)
+  if (!s && !optional) throw new Refusal(400, `${what} را وارد کنید.`)
   if (s.length > max) throw new Refusal(400, `${what} خیلی طولانی است.`)
   return s
 }
@@ -125,9 +125,9 @@ export function openApi(db: DatabaseSync, password: string | undefined) {
   function create(data: Record<string, unknown>, source: Lead['source']) {
     const kind = String(data.kind)
     if (!KINDS.includes(kind)) throw new Refusal(400, 'نوع پروژه را انتخاب کنید.')
-    const name = text(data.name, 100, 'نام')
+    const name = text(data.name, 100, 'نام', source === 'site')
     const phone = phoneOf(data.phone)
-    const about = text(data.about, 2000, 'توضیح')
+    const about = text(data.about, 2500, 'توضیح', source === 'site')
     const id = randomUUID()
     const at = new Date().toISOString()
     together(() => {

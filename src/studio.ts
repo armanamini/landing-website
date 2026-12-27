@@ -24,26 +24,47 @@ for (const choice of choices) choice.addEventListener('click', () => {
 const asked = new URLSearchParams(location.search).get('kind')
 if (asked && Array.from(form.querySelectorAll<HTMLInputElement>('[name=kind]')).some(r => r.value === asked)) kinds.value = asked
 const status = form.querySelector('output')!
-const send = form.querySelector<HTMLButtonElement>('[type=submit]')!
-form.addEventListener('submit', async (e) => {
-  e.preventDefault()
-  send.disabled = true
-  try {
-    const answer = await fetch('/api/requests', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(Object.fromEntries(new FormData(form))),
-    })
-    if (!answer.ok) throw new Error((await answer.json().catch(() => null))?.error ?? '')
-    status.textContent = 'درخواست شما ثبت شد. کارشناسان ما در اولین فرصت با شما تماس خواهند گرفت.'
-    status.dataset.state = 'success'
-    form.reset()
-    kinds.value = choices.find(c => c.getAttribute("aria-pressed") === "true")!.dataset.kind!
-  } catch (e) {
-    // the server says what to fix; without its answer the connection is what failed
-    const said = e instanceof TypeError ? '' : (e as Error).message
-    status.textContent = said || 'ثبت درخواست انجام نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.'
-    status.dataset.state = 'error'
+const site = form.querySelector<HTMLInputElement>('[name=website]')!
+const phone = form.querySelector<HTMLInputElement>('[name=phone]')!
+const submit = form.querySelector('button')!
+function updateSite() {
+  site.disabled = kinds.value !== 'بازسازی سایت'
+  site.closest('label')!.hidden = site.disabled
+}
+updateSite()
+form.addEventListener('change', updateSite)
+for (const choice of choices) choice.addEventListener('click', updateSite)
+addEventListener('hashchange', updateSite)
+phone.addEventListener('input', () => phone.setCustomValidity(''))
+form.addEventListener('submit', async event => {
+  event.preventDefault()
+  const number = phone.value.replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16)).replace(/[\s()-]/g,'')
+  if (!/^(?:0|\+98|0098)?9\d{9}$|^0[1-8]\d{9}$/.test(number)) {
+    phone.setCustomValidity('شماره تماس معتبر وارد کن.')
+    phone.reportValidity()
+    return
   }
-  send.disabled = false
+  submit.disabled = true
+  status.textContent = 'در حال ثبت درخواست…'
+  try {
+    const data = new FormData(form)
+    const address = String(data.get('website') ?? '').trim()
+    if (address) data.set('about', [data.get('about'), 'سایت فعلی: ' + address].filter(Boolean).join('\n'))
+    const response = await fetch('/api/requests', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({...Object.fromEntries(data), phone:number})
+    })
+    if (!response.ok) throw Error()
+
+    status.textContent = 'درخواست شما ثبت شد. کارشناسان ما در اولین فرصت با شما تماس خواهند گرفت.'
+    form.reset()
+    kinds.value = choices.find(c => c.getAttribute('aria-pressed') === 'true')!.dataset.kind!
+    updateSite()
+  } catch {
+    status.textContent = 'ثبت درخواست انجام نشد. لطفاً دوباره تلاش کنید.'
+  } finally {
+    submit.disabled = false
+
+  }
+
 })

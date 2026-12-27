@@ -1,5 +1,5 @@
 /** What a request is; the server and the admin panel both read it from here. */
-export const KINDS = ['وب‌سایت', 'اپلیکیشن', 'فروشگاه', 'پنل مدیریت', 'بازسازی سایت']
+export const KINDS = ['وب‌سایت', 'اپلیکیشن', 'فروشگاه', 'پنل مدیریت', 'بازسازی سایت', 'هنوز مطمئن نیستم']
 export const STATUSES = { new: 'جدید', contacted: 'تماس گرفته شد', proposal: 'پیش‌فاکتور', won: 'قرارداد', lost: 'منتفی' }
 export type Status = keyof typeof STATUSES
 

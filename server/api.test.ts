@@ -24,7 +24,7 @@ test('a visitor can send a request but not read any', async () => {
 })
 
 test('bad requests are refused with a reason', async () => {
-  for (const wrong of [{ phone: '12' }, { phone: undefined }, { name: '  ' }, { kind: 'x' }, { about: 'a'.repeat(2001) }]) {
+  for (const wrong of [{ phone: '12' }, { phone: undefined }, { kind: 'x' }, { about: 'a'.repeat(2501) }]) {
     const answer = await call('POST', '/api/requests', { ...good, ...wrong }, { 'x-forwarded-for': '1.1.1.1' })
     assert.equal(answer.status, 400)
     assert.ok(((await answer.json()) as { error: string }).error)
