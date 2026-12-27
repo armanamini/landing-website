@@ -451,7 +451,7 @@ const add = $<HTMLDialogElement>('#add')
 function openAdd() {
   paint(add, html`<form id="add-form">
     <header><h2 id="add-title">ثبت درخواست</h2><button class="round" type="button" data-do="close" aria-label="بستن">${icon('close')}</button></header>
-    <label>نام<input name="name" maxlength="100" required autofocus /></label>
+    <label>نام<input name="name" maxlength="100" required /></label>
     <label>شماره تماس<input name="phone" type="tel" dir="ltr" required /></label>
     <label>خدمت<select name="kind">${KINDS.map((k) => html`<option>${k}</option>`)}</select></label>
     <label>چه می‌خواهد؟<textarea name="about" rows="3" maxlength="2000" required></textarea></label>
@@ -484,17 +484,31 @@ function paintFinder() {
 
 // ── the frame around it ──────────────────────────────────────
 
+let role = ''
+const roles = {admin:'مدیر',editor:'کارشناس',viewer:'مشاهده‌گر'}
+async function users() {
+  const list = await api('GET','admin/users') as {username:string,role:keyof typeof roles}[]
+  const dialog = document.querySelector<HTMLDialogElement>('#accounts')!
+  paint(dialog, html`<header><h2>مدیریت کاربران</h2><button type="button" data-do="close">بستن</button></header>
+    <form id="new-user"><label>نام کاربری<input name="username" dir="ltr" required pattern="[a-zA-Z0-9_.\\-]{3,40}" placeholder="reza"></label>
+    <label>رمز عبور<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+    <label>سطح دسترسی<select name="role"><option value="viewer">مشاهده‌گر · فقط خواندن</option><option value="editor">کارشناس · ثبت و ویرایش درخواست‌ها</option><option value="admin">مدیر · دسترسی کامل</option></select></label>
+    <button class="solid">ساخت کاربر</button><output aria-live="polite"></output></form>
+    <h3>کاربران</h3>${list.map(item=>html`<p><bdi>${item.username}</bdi> · ${roles[item.role]}</p>`)}`)
+  if (!dialog.open) dialog.showModal()
+}
 function render() {
   if (dragging) return
+  document.body.dataset.role = role
   const view = viewNow()
   const calls = queue().length
   document.title = `${calls ? `(${number.format(calls)}) ` : ''}${VIEWS[view]} | ENTER`
   if (!$('#view')) {
     paint($('#app'), html`<nav class="side" aria-label="بخش‌ها"><a class="logo" dir="ltr" href="./">ENTER</a><div id="links"></div>
-      <div class="extra"><button type="button" data-do="add">${icon('add')}<span>ثبت درخواست</span></button>
+      <div class="extra"><button type="button" data-do="users">مدیریت کاربران</button><button type="button" data-do="add">${icon('add')}<span>ثبت درخواست</span></button>
       <button type="button" data-do="find">${icon('find')}<span>جست‌وجو</span><kbd dir="ltr">${/Mac|iP/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd></button>
       <button type="button" data-do="theme">${icon('theme')}<span>روشن یا تیره</span></button>
-      <button type="button" data-do="leave">${icon('leave')}<span>خروج</span></button></div></nav><main id="view" tabindex="-1"></main>`)
+      <button type="button" data-do="leave">${icon('leave')}<span>خروج</span></button></div></nav><main id="view" tabindex="-1"></main><dialog id="accounts"></dialog>`)
   }
   paint($('#links'), html`${(Object.keys(VIEWS) as View[]).map((key) => html`<a id="l-${key}" href="#${key}" ${key === view && new Markup('aria-current="page"')}>${icon(key)}<span>${VIEWS[key]}</span>${key === 'today' && calls > 0 && html`<i>${number.format(calls)}</i>`}</a>`)}`)
   const main = $('#view')
@@ -509,12 +523,13 @@ function showLogin() {
   for (const dialog of document.querySelectorAll('dialog')) dialog.close()
   document.title = 'ورود | ENTER'
   paint($('#app'), html`<form id="login"><h1 class="logo" dir="ltr">ENTER</h1>
-    <label for="password">رمز پنل مدیریت</label><input id="password" type="password" autocomplete="current-password" required autofocus />
+    <label for="username">نام کاربری</label><input id="username" autocomplete="username" required autofocus><label for="password">رمز پنل مدیریت</label><input id="password" type="password" autocomplete="current-password" required autofocus />
     <output class="error" aria-live="polite"></output><button class="solid">ورود<kbd dir="ltr">Enter ↵</kbd></button></form>`)
-  $('#password').focus()
+  $('#username').focus()
 }
 
 async function start() {
+  role = (await api("GET","admin/me") as {role:string}).role
   await load()
   listen()
 }
@@ -526,6 +541,7 @@ const actions: Record<string, (el: HTMLElement) => unknown> = {
   missed: (el) => missed(el.dataset.id!),
   pick: (el) => { picked = el.dataset.id!; render(); scrollTo({ top: 0 }) },
   open: (el) => { finder.close(); return attempt(() => openFile(el.dataset.id!)) },
+  users: () => attempt(users),
   add: openAdd,
   find: openFinder,
   close: (el) => el.closest('dialog')!.close(),
@@ -587,7 +603,16 @@ addEventListener('submit', (e) => {
   const form = e.target as HTMLFormElement
   e.preventDefault()
   const fail = (error: Error) => (form.querySelector('output')!.textContent = error.message)
-  if (form.id === 'login') api('POST', 'login', { password: $<HTMLInputElement>('#password').value }).then(start).catch(fail)
+  if (form.id === 'new-user') {
+    const button = form.querySelector('button')!
+    button.disabled = true
+    api('POST','admin/users',Object.fromEntries(new FormData(form))).then(users).catch(error => {
+      form.querySelector('output')!.textContent = error.message
+      button.disabled = false
+    })
+    return
+  }
+  if (form.id === 'login') api('POST', 'login', { username: $<HTMLInputElement>('#username').value, password: $<HTMLInputElement>('#password').value }).then(start).catch(fail)
   if (form.id === 'add-form')
     api<Lead>('POST', 'admin/requests', Object.fromEntries(new FormData(form))).then(async (lead) => {
       add.close()
