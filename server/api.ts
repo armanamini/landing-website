@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { scrypt, createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { dirname } from 'node:path'
@@ -95,6 +95,14 @@ export function phoneOf(value: unknown) {
 }
 
 export function openApi(db: DatabaseSync, password: string | undefined) {
+  const owner = (process.env.ADMIN_USERNAME || 'admin').toLowerCase()
+  db.exec('CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, role TEXT NOT NULL, salt TEXT NOT NULL, digest BLOB NOT NULL)')
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('sessions') WHERE name='username'").get()) {
+    db.exec('ALTER TABLE sessions ADD COLUMN username TEXT')
+  }
+  const derive = (secret: string, salt: string) => new Promise<Buffer>((resolve, reject) => {
+    scrypt(secret, salt, 64, (error, key) => error ? reject(error) : resolve(key))
+  })
   const loginLimit = limiter(8, 15)
   const requestLimit = limiter(10, 10)
   const streams = new Set<ServerResponse>()
@@ -170,7 +178,8 @@ export function openApi(db: DatabaseSync, password: string | undefined) {
   const tokenOf = (req: IncomingMessage) => /(?:^|;\s*)enter_admin=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1]
   const signedIn = (req: IncomingMessage) => {
     const token = tokenOf(req)
-    return !!password && !!token && !!db.prepare('SELECT 1 FROM sessions WHERE hash = ? AND expiresAt > ?').get(hashOf(token), new Date().toISOString())
+    if (!token || !password) return
+    return db.prepare("SELECT s.username, CASE WHEN s.username=? THEN 'admin' ELSE u.role END role FROM sessions s LEFT JOIN users u ON u.username=s.username WHERE hash=? AND expiresAt>?").get(owner,hashOf(token),new Date().toISOString()) as {username:string,role:string} | undefined
   }
   const cookie = (req: IncomingMessage, value: string, age: number) =>
     `enter_admin=${value}; HttpOnly; SameSite=Strict; Path=/api; Max-Age=${age}${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`
@@ -185,22 +194,45 @@ export function openApi(db: DatabaseSync, password: string | undefined) {
     if (route === 'POST /api/login') {
       if (!password) throw new Refusal(503, 'رمز پنل هنوز تعیین نشده است. ADMIN_PASSWORD را در فایل .env بگذارید و سرور را دوباره اجرا کنید.')
       loginLimit(address(req))
-      if (!timingSafeEqual(sha(latin((await body(req)).password)), sha(latin(password)))) throw new Refusal(401, 'رمز درست نیست.')
+      const input = await body(req)
+      const username = String(input.username ?? '').trim().toLowerCase()
+      const secret = String(input.password ?? '')
+      const user = db.prepare('SELECT salt,digest FROM users WHERE username=?').get(username) as {salt:string,digest:Uint8Array}|undefined
+      const valid = username === owner ? timingSafeEqual(sha(latin(secret)),sha(latin(password))) :
+        user && timingSafeEqual(await derive(secret,user.salt),user.digest)
+      if (!valid) throw new Refusal(401, 'نام کاربری یا رمز درست نیست.')
       const token = randomBytes(32).toString('base64url')
       const now = Date.now()
       db.prepare('DELETE FROM sessions WHERE expiresAt < ?').run(new Date(now).toISOString())
-      db.prepare('INSERT INTO sessions VALUES (?, ?)').run(hashOf(token), new Date(now + SESSION_DAYS * 86_400_000).toISOString())
+      db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(hashOf(token), new Date(now + SESSION_DAYS * 86_400_000).toISOString(), username)
       res.setHeader('Set-Cookie', cookie(req, token, SESSION_DAYS * 86_400))
       return { ok: true }
     }
 
     if (!path.startsWith('/api/admin/')) throw new Refusal(404, 'این نشانی وجود ندارد.')
-    if (!signedIn(req)) throw new Refusal(401, 'دوباره وارد شوید.')
+    const account = signedIn(req)
+    if (!account?.role) throw new Refusal(401, 'دوباره وارد شوید.')
 
     if (route === 'POST /api/admin/logout') {
       db.prepare('DELETE FROM sessions WHERE hash = ?').run(hashOf(tokenOf(req)!))
       res.setHeader('Set-Cookie', cookie(req, '', 0))
       return { ok: true }
+    }
+    if (route === 'GET /api/admin/me') return account
+    if (account.role !== 'admin' && (path.startsWith('/api/admin/users') || req.method === 'DELETE' || (account.role === 'viewer' && req.method !== 'GET'))) {
+      throw new Refusal(403, 'دسترسی کافی ندارید.')
+    }
+    if (route === 'GET /api/admin/users') return [{username:owner,role:'admin'}, ...db.prepare('SELECT username,role FROM users ORDER BY username').all()]
+    if (route === 'POST /api/admin/users') {
+      const input = await body(req)
+      const username = String(input.username ?? '').trim().toLowerCase()
+      const role = String(input.role)
+      if (!/^[a-z0-9_.-]{3,40}$/.test(username) || !['admin','editor','viewer'].includes(role)) throw new Refusal(400,'نام کاربری یا نقش معتبر نیست.')
+      if (typeof input.password !== 'string' || input.password.length < 8 || input.password.length > 128) throw new Refusal(400,'رمز باید ۸ تا ۱۲۸ کاراکتر باشد.')
+      const salt = randomBytes(16).toString('hex')
+      const digest = await derive(input.password,salt)
+      if (username === owner || !db.prepare('INSERT OR IGNORE INTO users VALUES (?,?,?,?)').run(username,role,salt,digest).changes) throw new Refusal(409,'این نام کاربری قبلاً ثبت شده.')
+      return {ok:true}
     }
     // shortcut: every request in one answer, page it when there are more than a few thousand
     if (route === 'GET /api/admin/requests') return db.prepare('SELECT * FROM requests ORDER BY createdAt DESC').all()

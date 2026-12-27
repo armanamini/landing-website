@@ -33,8 +33,8 @@ test('bad requests are refused with a reason', async () => {
 })
 
 test('the admin signs in, works a request and signs out', async () => {
-  assert.equal((await call('POST', '/api/login', { password: 'wrong' })).status, 401)
-  const login = await call('POST', '/api/login', { password: 'right1' })
+  assert.equal((await call('POST', '/api/login', { username: 'admin', password: 'wrong' })).status, 401)
+  const login = await call('POST', '/api/login', { username: 'admin', password: 'right1' })
   assert.match(login.headers.get('set-cookie')!, /HttpOnly; SameSite=Strict/)
   cookie = login.headers.get('set-cookie')!.split(';')[0]
 
@@ -64,7 +64,27 @@ test('the admin signs in, works a request and signs out', async () => {
 test('guessing the password and flooding the form are cut short', async () => {
   const from = { 'x-forwarded-for': '9.9.9.9' }
   const codes = []
-  for (let i = 0; i < 9; i++) codes.push((await call('POST', '/api/login', { password: 'no' }, from)).status)
+  for (let i = 0; i < 9; i++) codes.push((await call('POST', '/api/login', { username: 'admin', password: 'no' }, from)).status)
   assert.equal(codes.at(-1), 429)
-  assert.equal((await call('POST', '/api/login', { password: 'right۱' }, { 'x-forwarded-for': '8.8.8.8' })).status, 200)
+  assert.equal((await call('POST', '/api/login', { username: 'admin', password: 'right۱' }, { 'x-forwarded-for': '8.8.8.8' })).status, 200)
+})
+
+test('staff permissions are checked on the server', async () => {
+  const signIn = async (username:string,password:string) => {
+    const login = await call('POST','/api/login',{username,password})
+    assert.equal(login.status,200)
+    cookie = login.headers.get('set-cookie')!.split(';')[0]
+  }
+  await signIn('admin','right1')
+  for (const role of ['viewer','editor']) {
+    const user = {username:role,role,password:'test-only-123'}
+    assert.equal((await call('POST','/api/admin/users',user)).status,200)
+  }
+  await signIn('viewer','test-only-123')
+  assert.equal((await call('GET','/api/admin/requests')).status,200)
+  assert.equal((await call('POST','/api/admin/requests',good)).status,403)
+  await signIn('editor','test-only-123')
+  assert.equal((await call('POST','/api/admin/requests',good)).status,200)
+  assert.equal((await call('DELETE','/api/admin/requests/x')).status,403)
+  assert.equal((await call('GET','/api/admin/users')).status,403)
 })
