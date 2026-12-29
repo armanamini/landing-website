@@ -23,7 +23,7 @@ const NEAR = 11.5
 // ── what there is to see comes from the page itself, so both always say the same ──
 
 const source = new DOMParser().parseFromString(page, 'text/html')
-const brand = source.querySelector('.brand')!.textContent!
+const brand = source.querySelector<HTMLImageElement>('.brand img')!.alt
 const COLOURS = ['#6a3dff', '#dd4309', '#00875f', '#1f3bff'] // for the sections that bring none of their own
 const KINDS: Kind[] = ['site', 'app', 'shop', 'panel'] // the demos, in the order of the page
 const stops = [...source.querySelectorAll<HTMLElement>('.details article:not([data-panel=redesign]), .process article, #start')].map((s, i) => ({

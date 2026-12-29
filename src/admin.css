@@ -53,12 +53,12 @@ input[dir='ltr'] { text-align: left; }
 .empty { display: grid; justify-items: center; gap: 1rem; padding: 5rem 1rem; color: var(--muted); text-align: center; }
 
 .logo { font: 900 1.7rem/1 Arial, sans-serif; letter-spacing: -0.06em; }
-.logo::after { content: '/'; margin-left: 0.18em; color: #ff8646; font-style: italic; }
+.logo img { display: block; width: 100%; }
 
 /* ── the frame ── */
 #app:has(.side) { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); }
 .side { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 2.2rem; padding: 1.8rem 1rem 1.2rem; background: var(--plum); color: #f7ebf1; }
-.side .logo { align-self: flex-start; padding-inline: 0.8rem; }
+.side .logo { width: 100%; align-self: flex-start; padding-inline: 0.8rem; }
 #links, .extra { display: grid; gap: 0.2rem; }
 .extra { margin-top: auto; }
 .side :is(#links a, button) { display: flex; align-items: center; justify-content: flex-start; gap: 0.8rem; min-height: 2.85rem; padding: 0 0.8rem; border-radius: 0.7rem; background: none; color: #d9c3cf; font-weight: 550; }
@@ -224,7 +224,7 @@ dialog header p { color: var(--muted); }
 /* ── the door ── */
 #app:has(#login) { min-height: 100dvh; display: grid; place-items: center; padding: 1.5rem; background: #301622; color: #f7ebf1; }
 #login { display: grid; gap: 0.7rem; width: min(22rem, 100%); }
-#login .logo { justify-self: start; margin-bottom: 2.5rem; font-size: clamp(4rem, 18vw, 6rem); }
+#login .logo { justify-self: start; margin-bottom: 2.5rem; width: min(100%, 16rem); }
 #login label { font-weight: 600; }
 #login input { min-height: 3.2rem; border-color: transparent; background: #fff; color: #301622; font-size: 1.1rem; direction: ltr; }
 #login .solid { min-height: 3.2rem; margin-top: 0.4rem; background: #ff8646; color: #2a0f04; }
@@ -277,3 +277,5 @@ dialog header p { color: var(--muted); }
 #new-user,#new-user label{display:grid;gap:10px;margin-block:10px}
 #new-user select{padding:10px;color:inherit;background:var(--back)}
 body:not([data-role=admin]) :is([data-do=users],[data-do=delete]),body[data-role=viewer] :is([data-do=add],[data-do=called],[data-do=missed],dialog button[type=submit]){display:none}
+
+#login .logo, .side .logo { background: #fff7ec; border-radius: 12px; padding: 12px; }

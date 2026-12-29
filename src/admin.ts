@@ -502,9 +502,9 @@ function render() {
   document.body.dataset.role = role
   const view = viewNow()
   const calls = queue().length
-  document.title = `${calls ? `(${number.format(calls)}) ` : ''}${VIEWS[view]} | ENTER`
+  document.title = `${calls ? `(${number.format(calls)}) ` : ''}${VIEWS[view]} | ATK Team`
   if (!$('#view')) {
-    paint($('#app'), html`<nav class="side" aria-label="بخش‌ها"><a class="logo" dir="ltr" href="./">ENTER</a><div id="links"></div>
+    paint($('#app'), html`<nav class="side" aria-label="بخش‌ها"><a class="logo" dir="ltr" href="./"><img src="/atk-team.png" alt="ATK Team"></a><div id="links"></div>
       <div class="extra"><button type="button" data-do="users">مدیریت کاربران</button><button type="button" data-do="add">${icon('add')}<span>ثبت درخواست</span></button>
       <button type="button" data-do="find">${icon('find')}<span>جست‌وجو</span><kbd dir="ltr">${/Mac|iP/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd></button>
       <button type="button" data-do="theme">${icon('theme')}<span>روشن یا تیره</span></button>
@@ -521,8 +521,8 @@ function showLogin() {
   stream = null
   leads = []
   for (const dialog of document.querySelectorAll('dialog')) dialog.close()
-  document.title = 'ورود | ENTER'
-  paint($('#app'), html`<form id="login"><h1 class="logo" dir="ltr">ENTER</h1>
+  document.title = 'ورود | ATK Team'
+  paint($('#app'), html`<form id="login"><h1 class="logo" dir="ltr"><img src="/atk-team.png" alt="ATK Team"></h1>
     <label for="username">نام کاربری</label><input id="username" autocomplete="username" required autofocus><label for="password">رمز پنل مدیریت</label><input id="password" type="password" autocomplete="current-password" required autofocus />
     <output class="error" aria-live="polite"></output><button class="solid">ورود<kbd dir="ltr">Enter ↵</kbd></button></form>`)
   $('#username').focus()
@@ -656,7 +656,7 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Enter') $(`#o-${at}`)?.click()
     return
   }
-  // Enter does what the studio is named after: this call is made, on to the next
+  // Enter marks the call as completed
   if (e.key === 'Enter' && !e.repeat && viewNow() === 'today' && !document.querySelector('dialog[open]') && (e.target === document.body || e.target === $('#view'))) {
     const lead = nextLead()
     if (lead) called(lead.id)

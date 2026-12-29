@@ -81,7 +81,7 @@ function app() {
 function site() {
   const { canvas, box, text, fade } = sheet(1440, 1000, '#e8e8ea')
   box(0, 0, 1440, 1000, 0, fade(0, 0, 1300, 1000, '#f4f4f5', '#d2d2d5', '#e4d7c4'))
-  text('ENTER', 1350, 80, 48, '#242424', 700)
+  text('ATK Team', 1350, 80, 48, '#242424', 700)
   ;['خدمات', 'درباره', 'تماس'].forEach((s, i) => text(s, 760 - i * 170, 80, 28, '#4b4b4b', 500, 'center'))
   box(70, 46, 190, 70, 35, '#292929')
   text('شروع پروژه', 165, 83, 28, '#f2eee7', 600, 'center')
