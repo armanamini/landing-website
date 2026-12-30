@@ -11,6 +11,7 @@ const TYPES: Record<string, string> = {
 }
 const api = apiFromEnv()
 const port = Number(process.env.PORT || 8787)
+const host = process.env.HOST
 
 createServer((req, res) => {
   api(req, res, () => {
@@ -32,4 +33,4 @@ createServer((req, res) => {
     if (req.method === 'HEAD') return res.end()
     createReadStream(file).on('error', () => res.destroy()).pipe(res)
   })
-}).listen(port, () => console.log(`http://localhost:${port}  (admin: /admin)`))
+}).listen(port, host, () => console.log(`http://${host || 'localhost'}:${port}  (admin: /admin)`))
