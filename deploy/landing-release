@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 027
+
+root=/srv/landing-website
+service=landing-website.service
+
+if [[ ${SSH_ORIGINAL_COMMAND:-} =~ ^deploy\ ([0-9a-f]{40})\ ([1-9][0-9]{0,14})$ ]]; then
+  commit=${BASH_REMATCH[1]}
+  run=${BASH_REMATCH[2]}
+else
+  echo 'Expected a deployment archive and commit ID.' >&2
+  exit 1
+fi
+
+exec 9>"$root/.deploy.lock"
+flock -w 120 9
+previous=$(readlink "$root/current" || true)
+if [[ -n "$previous" ]]; then
+  previous_run=$(<"$root/current/.run-number")
+  if (( run < previous_run )); then
+    echo "Skipping run $run because run $previous_run is already deployed."
+    exit 0
+  fi
+fi
+
+activate() {
+  ln -sfn -- "$1" "$root/.next"
+  mv -Tf -- "$root/.next" "$root/current"
+}
+
+healthy() {
+  local url=http://127.0.0.1:8787
+  curl -fsS --max-time 2 "$url/" -o /dev/null &&
+    curl -fsS --max-time 2 "$url/admin" -o /dev/null &&
+    [[ $(curl -sS --max-time 2 "$url/api/admin/requests" -o /dev/null -w '%{http_code}') == 401 ]]
+}
+
+cleanup() {
+  if [[ $(readlink "$root/current" || true) == "$release" ]]; then
+    echo "Deployment failed: $commit" >&2
+    if [[ -n "$previous" ]]; then
+      activate "$previous" || return
+      sudo -n /usr/bin/systemctl restart "$service" || return
+      echo 'Restored the previous release.' >&2
+    else
+      sudo -n /usr/bin/systemctl stop "$service" || return
+      rm -- "$root/current" || return
+    fi
+  fi
+  rm -rf -- "$release"
+}
+
+release=$(mktemp -d "$root/releases/$commit.XXXXXXXX")
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+tar -xzf - --no-same-owner --no-same-permissions -C "$release"
+test -f "$release/dist/index.html"
+test -f "$release/dist/admin.html"
+test -f "$release/server/index.ts"
+printf '%s\n' "$run" > "$release/.run-number"
+
+activate "$release"
+if sudo -n /usr/bin/systemctl restart "$service"; then
+  for (( attempt=0; attempt<15; attempt++ )); do
+    if healthy; then
+      trap - EXIT
+      echo "Deployed $commit."
+      for old in "$root/releases/"*; do
+        if [[ -d "$old" && "$old" != "$release" && "$old" != "$previous" ]]; then
+          rm -rf -- "$old"
+        fi
+      done
+      exit 0
+    fi
+    sleep 1
+  done
+fi
+exit 1
