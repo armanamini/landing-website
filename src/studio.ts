@@ -68,3 +68,29 @@ form.addEventListener('submit', async event => {
   }
 
 })
+
+const menu = document.querySelector<HTMLButtonElement>('.menu-toggle')!
+function closeMenu() {
+  menu.setAttribute('aria-expanded', 'false')
+}
+menu.addEventListener('click', () => menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true')))
+document.addEventListener('click', event => {
+  if (!menu.contains(event.target as Node)) closeMenu()
+})
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+    closeMenu()
+    menu.focus()
+  }
+})
+
+for (const link of document.querySelectorAll<HTMLAnchorElement>('footer nav a')) {
+  const choice = choices.find(item => link.hash === '#' + item.dataset.id)
+  if (!choice) continue
+  link.addEventListener('click', event => {
+    event.preventDefault()
+    choice.click()
+    document.querySelector('#services')!.scrollIntoView()
+    choice.focus({preventScroll:true})
+  })
+}
